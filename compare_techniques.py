@@ -40,6 +40,7 @@ TECHNIQUES = [
     "random_oversample",
     "scaling_jitter",
     "feature_masking",
+    "smote",
 ]
 
 TARGET_COL = "paid"
