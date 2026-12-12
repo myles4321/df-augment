@@ -64,12 +64,14 @@ def _form_disjoint_pairs(
         # Pick one representative row from each group.
         row_a = rows_a.iloc[int(rng.integers(0, len(rows_a)))]
         row_b = rows_b.iloc[int(rng.integers(0, len(rows_b)))]
-        pairs.append((
-            str(row_a["aug_row_id"]),
-            str(row_b["aug_row_id"]),
-            row_a,
-            row_b,
-        ))
+        pairs.append(
+            (
+                str(row_a["aug_row_id"]),
+                str(row_b["aug_row_id"]),
+                row_a,
+                row_b,
+            )
+        )
         # Commit these groups so no later class can re-pair them.
         used_groups.add(gid_a)
         used_groups.add(gid_b)
