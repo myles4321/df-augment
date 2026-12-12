@@ -5,6 +5,7 @@ from df_augment.plugins.tabular.gaussian_noise import GaussianNoiseTabular
 from df_augment.plugins.tabular.identity import IdentityTabular
 from df_augment.plugins.tabular.random_oversample import RandomOversampleTabular
 from df_augment.plugins.tabular.scaling_jitter import ScalingJitterTabular
+from df_augment.plugins.tabular.smote import SmoteTabular
 
 __all__ = [
     "FeatureMaskingTabular",
@@ -12,4 +13,5 @@ __all__ = [
     "IdentityTabular",
     "RandomOversampleTabular",
     "ScalingJitterTabular",
+    "SmoteTabular",
 ]

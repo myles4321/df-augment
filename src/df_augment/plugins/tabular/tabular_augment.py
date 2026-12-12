@@ -9,9 +9,10 @@ Steps:
      to the `source_group` of the row it was created from
 """
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from pathlib import Path
 
 
 # ---------------------------------------------------------------------------
@@ -41,9 +42,8 @@ def to_parquet(df: pd.DataFrame, out_path: str) -> str:
 # ---------------------------------------------------------------------------
 def add_source_group(parquet_path: str, out_path: str) -> pd.DataFrame:
     df = pd.read_parquet(parquet_path)
-    width = max(3, len(str(len(df))))           # S001 ... S9999 etc.
-    df.insert(0, "source_group",
-              [f"S{i:0{width}d}" for i in range(1, len(df) + 1)])
+    width = max(3, len(str(len(df))))  # S001 ... S9999 etc.
+    df.insert(0, "source_group", [f"S{i:0{width}d}" for i in range(1, len(df) + 1)])
     df.to_parquet(out_path, index=False)
     return df
 
@@ -71,8 +71,9 @@ def augment(
     rng = np.random.default_rng(seed)
     df = pd.read_parquet(parquet_path)
 
-    numeric_cols = [c for c in df.select_dtypes(include="number").columns
-                    if c not in exclude]
+    numeric_cols = [
+        c for c in df.select_dtypes(include="number").columns if c not in exclude
+    ]
     col_std = df[numeric_cols].std()
 
     new_rows = []
@@ -83,10 +84,10 @@ def augment(
                 val = parent[c] + rng.normal(0, noise_scale * col_std[c])
                 # keep integer columns as integers
                 if pd.api.types.is_integer_dtype(df[c]):
-                    val = int(round(val))
+                    val = round(val)
                 child[c] = val
             child["aug_source_group"] = parent["source_group"]
-            child["source_group"] = None   # synthetic rows are not parents
+            child["source_group"] = None  # synthetic rows are not parents
             new_rows.append(child)
 
     aug = pd.DataFrame(new_rows)
@@ -97,7 +98,7 @@ def augment(
     orig["is_augmented"] = False
 
     result = pd.concat([orig, aug], ignore_index=True)
-    for c in numeric_cols:                     # restore dtypes after concat
+    for c in numeric_cols:  # restore dtypes after concat
         result[c] = result[c].astype(df[c].dtype)
     result.to_parquet(out_path, index=False)
     return result
@@ -110,12 +111,14 @@ if __name__ == "__main__":
     pd.set_option("display.width", 140)
 
     # Sample raw dataset
-    raw = pd.DataFrame({
-        "age":    [34, 52, 27, 45, 61],
-        "income": [52000.0, 87000.0, 39000.0, 64000.0, 71000.0],
-        "city":   ["Halifax", "Sydney", "Antigonish", "Truro", "Halifax"],
-        "bought": ["yes", "no", "yes", "no", "yes"],
-    })
+    raw = pd.DataFrame(
+        {
+            "age": [34, 52, 27, 45, 61],
+            "income": [52000.0, 87000.0, 39000.0, 64000.0, 71000.0],
+            "city": ["Halifax", "Sydney", "Antigonish", "Truro", "Halifax"],
+            "bought": ["yes", "no", "yes", "no", "yes"],
+        }
+    )
     raw.to_csv("raw_data.csv", index=False)
 
     print("STEP 1 - Raw dataset (raw_data.csv)")
@@ -131,8 +134,7 @@ if __name__ == "__main__":
     print(grouped, "\n")
 
     print("STEP 4 - Augmented (data_augmented.parquet)")
-    result = augment("data_grouped.parquet", "data_augmented.parquet",
-                     n_per_row=2)
+    result = augment("data_grouped.parquet", "data_augmented.parquet", n_per_row=2)
     print(result.to_string(), "\n")
 
     # Traceability check: every new row maps to a real parent
@@ -141,5 +143,8 @@ if __name__ == "__main__":
     assert children["aug_source_group"].isin(parents).all()
     print(f"Check passed: all {len(children)} augmented rows map to a parent.")
     print("\nChildren of S002:")
-    print(result[(result.source_group == "S002") |
-                 (result.aug_source_group == "S002")].to_string())
+    print(
+        result[
+            (result.source_group == "S002") | (result.aug_source_group == "S002")
+        ].to_string()
+    )
