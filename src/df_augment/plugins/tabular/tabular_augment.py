@@ -18,7 +18,7 @@ import pandas as pd
 # ---------------------------------------------------------------------------
 # Step 1: read raw data
 # ---------------------------------------------------------------------------
-def read_raw(path: str) -> pd.DataFrame:
+def read_raw(path: str | Path) -> pd.DataFrame:
     path = Path(path)
     if path.suffix == ".csv":
         return pd.read_csv(path)
