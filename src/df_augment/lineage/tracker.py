@@ -23,8 +23,10 @@ class LineageTracker:
        ``aug_row_id``.
     3. ``aug_source_group`` is resolved via the :class:`GroupResolver`, not by
        the plug-in.
-    4. A two-parent row mixes two different source groups, and each original
-       parents at most one two-parent row.
+    4. A two-parent row mixes two different source groups. Unless
+       ``one_child_per_parent`` is False, each original parents at most one
+       two-parent row (MixUp/CutMix). SMOTE turns it off: it makes several
+       children from one disjoint pair, which stay in that pair's group.
     """
 
     def __init__(
@@ -33,8 +35,10 @@ class LineageTracker:
         seed: int,
         method: str,
         target_col: str = "target",
+        one_child_per_parent: bool = True,
     ) -> None:
         self._source_df = source_df
+        self._one_child_per_parent = one_child_per_parent
         self._seed = seed
         self._method = method
         self._target_col = target_col
@@ -156,7 +160,7 @@ class LineageTracker:
                     "Two-parent rows must mix two different source groups."
                 )
             reused = [pid for pid in parent_ids if pid in self._mixed_parents]
-            if reused:
+            if reused and self._one_child_per_parent:
                 raise ValueError(
                     f"Parent row(s) {reused} already made a two-parent row. "
                     "Each original may parent at most one mixed row."

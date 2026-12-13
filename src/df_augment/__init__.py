@@ -68,6 +68,7 @@ def augment(df: pd.DataFrame, config: AugmentConfig) -> pd.DataFrame:
         seed=config.seed,
         method=technique_name,
         target_col=target_col,
+        one_child_per_parent=getattr(plugin, "one_child_per_parent", True),
     )
 
     # Record all originals and attach aug_row_id so the plug-in can reference

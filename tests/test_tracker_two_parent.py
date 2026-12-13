@@ -58,6 +58,23 @@ def test_a_parent_cannot_make_a_second_mixed_child() -> None:
         _mix(tracker, resolver, [ids[0], ids[3]])
 
 
+def test_repeat_children_allowed_when_rule_is_off() -> None:
+    df = pd.DataFrame(
+        {"x": [1.0, 2.0, 3.0], "target": [0, 0, 0], "_group_id": ["P1", "P2", "P3"]}
+    )
+    tracker = LineageTracker(
+        df, seed=0, method="smote", target_col="target", one_child_per_parent=False
+    )
+    resolver = GroupResolver(df["_group_id"].tolist())
+    ids = [tracker.record_original(i)["aug_row_id"] for i in range(len(df))]
+    _mix(tracker, resolver, [ids[0], ids[1]])
+    _mix(tracker, resolver, [ids[0], ids[1]])  # same pair, second child: allowed
+    with pytest.raises(ValueError, match="already part of a pair"):
+        _mix(tracker, resolver, [ids[0], ids[2]])  # new partner: still refused
+    out = tracker.build_output(resolver)
+    assert set(out.iloc[[0, 1, 3, 4]]["aug_source_group"]) == {"pair:P1|P2"}
+
+
 def test_other_rows_of_a_used_pair_may_still_mix() -> None:
     tracker, resolver, ids = _setup()
     _mix(tracker, resolver, [ids[0], ids[2]])

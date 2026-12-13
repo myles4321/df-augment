@@ -68,7 +68,9 @@ class Technique(Protocol):
             its one-hot label.
 
         Two-parent techniques receive *pairs* of source-group IDs. Each group
-        is in at most one pair, and a technique must use each original row as
-        a parent of at most one new row.
+        is in at most one pair. By default a technique must use each original
+        row as a parent of at most one new row; a plug-in may set the class
+        attribute ``one_child_per_parent = False`` (SMOTE does) to make several
+        children from the same pair.
         """
         ...
