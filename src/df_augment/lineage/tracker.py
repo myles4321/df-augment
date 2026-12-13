@@ -8,6 +8,7 @@ from typing import Any
 
 import pandas as pd
 
+from df_augment.labels import class_order, one_hot, validate_soft_label
 from df_augment.lineage.groups import GroupResolver
 
 
@@ -22,6 +23,8 @@ class LineageTracker:
        ``aug_row_id``.
     3. ``aug_source_group`` is resolved via the :class:`GroupResolver`, not by
        the plug-in.
+    4. A two-parent row mixes two different source groups, and each original
+       parents at most one two-parent row.
     """
 
     def __init__(
@@ -29,10 +32,18 @@ class LineageTracker:
         source_df: pd.DataFrame,
         seed: int,
         method: str,
+        target_col: str = "target",
     ) -> None:
         self._source_df = source_df
         self._seed = seed
         self._method = method
+        self._target_col = target_col
+        self._classes = (
+            class_order(source_df[target_col]) if target_col in source_df else []
+        )
+        self._has_soft_labels = False
+        # Originals already used as a parent of a two-parent row.
+        self._mixed_parents: set[str] = set()
         self._rows: list[dict[str, Any]] = []
         # Maps aug_row_id -> group_id for all recorded originals.
         self._known_ids: dict[str, str] = {}
@@ -78,6 +89,7 @@ class LineageTracker:
         params: dict[str, Any],
         child_seed: int,
         resolver: GroupResolver,
+        soft_label: list[float] | None = None,
     ) -> dict[str, Any]:
         """Record one synthetic row and return the full row dict.
 
@@ -94,12 +106,16 @@ class LineageTracker:
         resolver:
             The active :class:`GroupResolver` — used to derive
             ``aug_source_group``.
+        soft_label:
+            Optional class-probability vector (MixUp/CutMix), indexed by the
+            sorted class labels. Stored in ``aug_label_soft``.
 
         Raises
         ------
         ValueError
-            If any ``aug_*`` key appears in *features* or if any parent ID is
-            not a known original.
+            If any ``aug_*`` key appears in *features*, if any parent ID is
+            not a known original, if a two-parent row's parents share a source
+            group, or if *soft_label* is not a valid probability vector.
         """
         aug_keys = [k for k in features if str(k).startswith("aug_")]
         if aug_keys:
@@ -115,6 +131,14 @@ class LineageTracker:
                     "All parents must be original rows recorded before synthesis."
                 )
 
+        if len(parent_ids) not in (1, 2):
+            raise ValueError(
+                f"A synthetic row needs 1 or 2 parents, got {len(parent_ids)}."
+            )
+        if soft_label is not None:
+            validate_soft_label(soft_label, len(self._classes))
+            self._has_soft_labels = True
+
         parent_key = tuple(sorted(parent_ids))
         k = self._counters[parent_key]
         self._counters[parent_key] += 1
@@ -126,6 +150,18 @@ class LineageTracker:
         else:
             gid_a = self._known_ids[parent_ids[0]]
             gid_b = self._known_ids[parent_ids[1]]
+            if gid_a == gid_b:
+                raise ValueError(
+                    f"Both parents {parent_ids} come from source group {gid_a!r}. "
+                    "Two-parent rows must mix two different source groups."
+                )
+            reused = [pid for pid in parent_ids if pid in self._mixed_parents]
+            if reused:
+                raise ValueError(
+                    f"Parent row(s) {reused} already made a two-parent row. "
+                    "Each original may parent at most one mixed row."
+                )
+            self._mixed_parents.update(parent_ids)
             source_group = resolver.group_for_pair(gid_a, gid_b)
 
         record: dict[str, Any] = dict(features)
@@ -136,6 +172,8 @@ class LineageTracker:
         record["aug_method"] = self._method
         record["aug_params"] = json.dumps(params, sort_keys=True)
         record["aug_seed"] = child_seed
+        if soft_label is not None:
+            record["aug_label_soft"] = [float(p) for p in soft_label]
 
         self._rows.append(record)
         return record
@@ -145,7 +183,16 @@ class LineageTracker:
 
         Applies :meth:`GroupResolver.relabel` to fix group IDs for rows whose
         group was merged after they were recorded (originals in a pair).
+
+        If any synthetic row carries a soft label, every other row gets the
+        one-hot label of its target, so ``aug_label_soft`` is never null.
         """
+        if self._has_soft_labels:
+            for row in self._rows:
+                if "aug_label_soft" not in row:
+                    row["aug_label_soft"] = one_hot(
+                        row[self._target_col], self._classes
+                    )
         df = pd.DataFrame(self._rows)
         df = resolver.relabel(df)
         # Drop the internal helper column if it leaked through.

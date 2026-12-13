@@ -12,6 +12,7 @@ from df_augment import registry
 from df_augment.cli import main
 from df_augment.config import AugmentConfig
 from df_augment.lineage.groups import GroupResolver
+from df_augment.lineage.pairing import random_pairs
 from df_augment.lineage.tracker import LineageTracker
 from df_augment.sizing import rows_to_generate
 
@@ -56,7 +57,6 @@ def augment(df: pd.DataFrame, config: AugmentConfig) -> pd.DataFrame:
     ss = np.random.SeedSequence(config.seed)
     (child_ss,) = ss.spawn(1)
     rng = np.random.default_rng(child_ss)
-    child_seeds = iter(rng.integers(0, 2**31, size=sum(n_per_class.values()) + 1))
 
     # --- Group resolver --------------------------------------------------------
     group_ids: list[str] = df["_group_id"].astype(str).tolist()
@@ -67,6 +67,7 @@ def augment(df: pd.DataFrame, config: AugmentConfig) -> pd.DataFrame:
         source_df=df,
         seed=config.seed,
         method=technique_name,
+        target_col=target_col,
     )
 
     # Record all originals and attach aug_row_id so the plug-in can reference
@@ -80,14 +81,33 @@ def augment(df: pd.DataFrame, config: AugmentConfig) -> pd.DataFrame:
     df_with_ids = df.copy()
     df_with_ids["aug_row_id"] = aug_row_ids
 
+    # --- Pairs for two-parent techniques ---------------------------------------
+    # Pairs are made between source groups, never rows, and each group joins at
+    # most one pair. A child of a pair then shares one merged group with every
+    # original of both groups, so a group-aware split cannot separate them.
+    pairs = None
+    if plugin.parents_per_row == 2:
+        unique_groups = sorted(set(group_ids))
+        if len(unique_groups) < 2:
+            raise ValueError(
+                f"{technique_name!r} mixes two source groups, but the data has "
+                f"{len(unique_groups)} group. It needs at least 2."
+            )
+        pairs = random_pairs(
+            unique_groups, np.zeros(len(unique_groups)), same_class=False, rng=rng
+        )
+
     # --- Generate rows --------------------------------------------------------
-    new_rows, parent_ids_per_row, params_per_row = plugin.generate(
-        df_with_ids, n_per_class, rng, target_col=config.target
+    result = plugin.generate(
+        df_with_ids, n_per_class, rng, pairs=pairs, target_col=config.target
     )
+    new_rows, parent_ids_per_row, params_per_row = result[:3]
+    soft_labels_per_row = result[3] if len(result) > 3 else [None] * len(new_rows)
 
     # --- Record synthetic rows via tracker ------------------------------------
-    for features, parent_ids, params in zip(
-        new_rows, parent_ids_per_row, params_per_row
+    child_seeds = iter(rng.integers(0, 2**31, size=len(new_rows)))
+    for features, parent_ids, params, soft_label in zip(
+        new_rows, parent_ids_per_row, params_per_row, soft_labels_per_row, strict=True
     ):
         child_seed = int(next(child_seeds))
         tracker.record_synthetic(
@@ -96,6 +116,7 @@ def augment(df: pd.DataFrame, config: AugmentConfig) -> pd.DataFrame:
             params=params,
             child_seed=child_seed,
             resolver=resolver,
+            soft_label=soft_label,
         )
 
     return tracker.build_output(resolver)

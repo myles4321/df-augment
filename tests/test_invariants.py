@@ -89,15 +89,17 @@ def test_no_source_group_holds_more_than_two_sources(
     result = _run_augment(source_df)
     # For the identity plug-in, each group has exactly one source.
     # This invariant ensures the disjoint-pairing rule holds in general.
+    # Count source *groups*, not rows: a subject with three scans paired with
+    # another subject is six original rows but only two sources.
     for group, sub in result.groupby("aug_source_group"):
-        orig_parent_ids = {
-            pid
+        orig_groups = {
+            pid.removeprefix("orig:").rsplit(":", 1)[0]
             for pids in sub["aug_parent_ids"]
             for pid in pids
             if pid.startswith("orig:")
         }
-        assert len(orig_parent_ids) <= 2, (
-            f"Group {group!r} references {len(orig_parent_ids)} original sources"
+        assert len(orig_groups) <= 2, (
+            f"Group {group!r} references {len(orig_groups)} original sources"
         )
 
 
