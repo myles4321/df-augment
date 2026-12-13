@@ -6,6 +6,28 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 dist/
+.DS_Store
+
+# Generated pipeline data (augmented parquets — reproducible from scripts)
+pipeline_data/
+pipeline_data_diabetes/
+pipeline_sweep_data/
+pipeline_sweep_results/
+
+# df-analyze output directories inside results (large hash-named subdirs)
+pipeline_results/*/
+pipeline_results_diabetes/*/
+
+# Raw test fixtures generated at runtime
+tests/grouped_tabular_df.csv
+tests/small_tabular_df.csv
+
+# Generated outputs in data/
+data/*.parquet
+data/results_*/
+data/debtors_results/
+data/test_out*
+
 
 sample_data/*
 docs/*

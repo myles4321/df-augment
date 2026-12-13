@@ -48,7 +48,7 @@ def augment(df: pd.DataFrame, config: AugmentConfig) -> pd.DataFrame:
         balance=config.balance,
     )
 
-    # --- One technique for now (Phase 1a) -------------------------------------
+    # --- Apply first technique (multi-technique support is future work) --------
     technique_name = config.techniques[0]
     plugin_cls = registry.get(technique_name)
     plugin = plugin_cls()

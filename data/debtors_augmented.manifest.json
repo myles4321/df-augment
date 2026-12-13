@@ -1,0 +1,22 @@
+{
+  "df_augment_version": "0.1.0",
+  "input_sha256": "2ebe3b8dd2571b3cd9f30ad3f62cc3bfe7359467bd40ee0bede9559cd4139063",
+  "rows_original": 20,
+  "rows_synthetic": 220,
+  "methods": {
+    "gaussian_noise": 220,
+    "original": 20
+  },
+  "config": {
+    "data": "data/debtors.csv",
+    "out": "data/debtors_augmented.parquet",
+    "techniques": [
+      "gaussian_noise"
+    ],
+    "multiplier": 12.0,
+    "balance": false,
+    "target": "paid",
+    "group_col": "debtor_id",
+    "seed": 42
+  }
+}
