@@ -27,3 +27,9 @@ data/*.parquet
 data/results_*/
 data/debtors_results/
 data/test_out*
+
+
+sample_data/*
+docs/*
+presentation/*
+.DS_Store
