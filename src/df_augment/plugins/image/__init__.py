@@ -1,0 +1,7 @@
+"""Image plug-ins -- importing this sub-package registers them all."""
+
+from df_augment.plugins.image.trivial_augment import TrivialAugmentImage
+
+__all__ = [
+    "TrivialAugmentImage",
+]

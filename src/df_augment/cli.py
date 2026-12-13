@@ -38,7 +38,7 @@ def augment(
         ...,
         "--techniques",
         "-t",
-        help="Augmentation technique(s) to apply, e.g. --techniques gauss jitter.",
+        help="Augmentation technique(s) to apply, e.g. --techniques trivial_augment.",
     ),
     multiplier: float | None = typer.Option(
         None,
@@ -106,7 +106,11 @@ def augment(
     sha256 = hashlib.sha256(config.data.read_bytes()).hexdigest()
 
     # Augment.
-    result = df_augment.augment(df, config)
+    try:
+        result = df_augment.augment(df, config)
+    except (TypeError, ValueError) as exc:
+        typer.echo(f"Augment error: {exc}", err=True)
+        raise typer.Exit(1)
 
     # Write output.
     writer.write(result, config.out, sha256, config.model_dump())

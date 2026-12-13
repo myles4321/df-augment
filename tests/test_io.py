@@ -57,3 +57,12 @@ def test_load_preserves_dtypes(tmp_path: pytest.TempPathFactory) -> None:
 
     result = load(path)
     assert result["age"].dtype == pd.api.types.pandas_dtype("int64")
+
+
+def test_load_refuses_missing_group_col(tmp_path: pytest.TempPathFactory) -> None:
+    df = pd.DataFrame({"subject_id": ["A", "B"], "target": [0, 1]})
+    path = tmp_path / "test.parquet"
+    pq.write_table(pa.Table.from_pandas(df, preserve_index=False), path)
+
+    with pytest.raises(ValueError, match="Group column"):
+        load(path, group_col="subjct_id")

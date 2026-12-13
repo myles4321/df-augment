@@ -5,7 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-# Importing the tabular sub-package triggers @register decorators.
+# Importing the plug-in sub-packages triggers @register decorators.
+import df_augment.plugins.image
 import df_augment.plugins.tabular  # noqa: F401
 from df_augment import registry
 from df_augment.cli import main
