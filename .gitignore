@@ -7,3 +7,7 @@ __pycache__/
 *.egg-info/
 dist/
 
+sample_data/*
+docs/*
+presentation/*
+.DS_Store
