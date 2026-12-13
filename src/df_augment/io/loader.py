@@ -17,14 +17,14 @@ def load(path: Path, group_col: str | None = None) -> pd.DataFrame:
     path:
         Input file. Accepted extensions: .parquet, .csv, .xlsx.
     group_col:
-        If given and the column exists in the file, its string values become
-        the group IDs. Otherwise one group per row is assigned (``S0001``, …).
+        If given, its string values become the group IDs. Otherwise one group
+        per row is assigned (``S0001``, …).
 
     Raises
     ------
     ValueError
-        For unsupported extensions or files that already contain ``aug_*``
-        columns.
+        For unsupported extensions, files that already contain ``aug_*``
+        columns, or a *group_col* that is not in the file.
     """
     suffix = path.suffix.lower()
     if suffix not in _SUPPORTED:
@@ -46,7 +46,11 @@ def load(path: Path, group_col: str | None = None) -> pd.DataFrame:
             "Pass --reaugment to override."
         )
 
-    if group_col is not None and group_col in df.columns:
+    if group_col is not None:
+        if group_col not in df.columns:
+            raise ValueError(
+                f"Group column {group_col!r} not found. Columns: {list(df.columns)}."
+            )
         group_ids = df[group_col].astype(str).tolist()
     else:
         width = max(4, len(str(len(df))))

@@ -118,6 +118,9 @@ class SmoteTabular:
     name = "smote"
     modality = "tabular"
     parents_per_row = 2
+    # A disjoint pair may make several children (different λ); they all share
+    # the pair's merged group, so this stays leakage-free.
+    one_child_per_parent = False
     sizing = "multiplier"
     needs_fit = False
 
