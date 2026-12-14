@@ -101,6 +101,33 @@ def load_diabetes() -> pd.DataFrame:
     return df
 
 
+def load_adult() -> pd.DataFrame:
+    """Adult Income from OpenML — binary: income >50K (1) or <=50K (0)."""
+    from sklearn.datasets import fetch_openml
+
+    df = fetch_openml("adult", version=2, as_frame=True, parser="auto").frame.copy()
+    df[TARGET] = (df["class"].str.strip().isin([">50K", ">50K."])).astype(int)
+    df = df.drop(columns=["class"])
+    # education-num duplicates education string; fnlwgt is a census weight, not a feature
+    df = df.drop(columns=["education-num", "fnlwgt"], errors="ignore")
+    df = df.dropna().reset_index(drop=True)
+    df.insert(0, "subject_id", [f"A{i + 1:05d}" for i in range(len(df))])
+    return df
+
+
+def load_heart() -> pd.DataFrame:
+    """Heart Disease (Cleveland) from OpenML — binary: disease present (1) or absent (0)."""
+    from sklearn.datasets import fetch_openml
+
+    df = fetch_openml(
+        "heart-disease", version=1, as_frame=True, parser="auto"
+    ).frame.copy()
+    df[TARGET] = (df["target"] > 0).astype(int)
+    df = df.dropna().reset_index(drop=True)
+    df.insert(0, "subject_id", [f"H{i + 1:03d}" for i in range(len(df))])
+    return df
+
+
 @dataclass(frozen=True)
 class Dataset:
     load: Callable[[], pd.DataFrame]
@@ -113,6 +140,8 @@ DATASETS = {
     "diabetes": Dataset(
         load_diabetes, "subject_id", REPO_ROOT / "tabular_eval" / "diabetes"
     ),
+    "adult": Dataset(load_adult, "subject_id", REPO_ROOT / "tabular_eval" / "adult"),
+    "heart": Dataset(load_heart, "subject_id", REPO_ROOT / "tabular_eval" / "heart"),
 }
 
 
