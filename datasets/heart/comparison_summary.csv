@@ -1,0 +1,7 @@
+dataset,technique,auroc,vs_baseline
+heart,original,0.9324,+0.0000
+heart,gaussian_noise,0.9272,-0.0052
+heart,random_oversample,0.9239,-0.0085
+heart,scaling_jitter,0.913,-0.0194
+heart,feature_masking,0.9353,+0.0029
+heart,smote,0.9231,-0.0093
