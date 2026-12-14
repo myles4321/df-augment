@@ -103,43 +103,44 @@ uv run python compare_image_techniques.py baseline trivial_augment random_erasin
     --dataset cifar10 --multipliers 1.5 --multipliers 2 --seeds 42 --seeds 43 --seeds 44
 ```
 
-## Real-world results (tabular)
+## Comparing tabular techniques
 
-Both datasets tested at multiplier = 1.5×, evaluated with df-analyze
-(LightGBM classifier, holdout AUROC).
+Tabular techniques are scored the same way as image techniques: on a fixed,
+all-real test set, with df-analyze (see the docstring in
+`compare_tabular_techniques.py` for the protocol):
 
-### Telco Customer Churn (7,043 rows, mostly categorical)
+```bash
+uv run python run_comparison_pipeline_diabetes.py --seeds 42 --seeds 43 --seeds 44
+uv run python run_comparison_pipeline.py --seeds 42 --seeds 43 --seeds 44   # Telco
+```
 
-| Technique | AUROC | vs baseline |
-|---|---|---|
-| original | 0.8751 | — |
-| random_oversample | **0.9157** | +0.041 |
-| feature_masking | 0.9056 | +0.031 |
-| gaussian_noise | 0.8898 | +0.015 |
-| scaling_jitter | 0.8899 | +0.015 |
-| smote | 0.8687 | −0.006 |
+The real rows are split once (seed 0, stratified) into an 80% train pool and
+a 20% test set. Only the train pool is augmented, each training set is
+checked so that no test row is the source of any training row, and df-analyze
+gets the training set with `--df-train` and the real test set with
+`--df-tests`, plus `--grouper aug_source_group`. Results go to
+`tabular_eval/<dataset>/results.csv` and `summary.csv` (holdout scores,
+mean ± std over seeds). Add `--no-analyze` to build the data and run the
+checks without df-analyze.
 
-### Pima Indians Diabetes (768 rows, all numeric)
+### Earlier tabular results withdrawn
 
-| Technique | AUROC | vs baseline |
-|---|---|---|
-| original | 0.8350 | — |
-| random_oversample | **0.9052** | +0.070 |
-| gaussian_noise | 0.8989 | +0.064 |
-| feature_masking | 0.8802 | +0.045 |
-| scaling_jitter | 0.8785 | +0.044 |
-| smote | 0.8637 | +0.029 |
-
-Random oversampling won both datasets. SMOTE underperformed because
-(a) the leakage-free disjoint pairing constraint limits synthetic diversity,
-(b) Pima contains impossible zero values that SMOTE interpolates into
-unrealistic samples, and (c) class imbalance was not severe enough (65/35,
-73/27) for SMOTE's minority-class focus to outweigh these costs.
+Earlier versions of these scripts augmented the whole dataset, dropped the
+`aug_*` columns, and let df-analyze split the result at random. Synthetic
+copies of training rows then landed in the holdout set: more than half of the
+synthetic holdout rows had a parent in training, and with
+`random_oversample` about 40% of Telco holdout rows were exact copies of a
+training row. The reported gains (e.g. random oversampling +0.04 AUROC on
+Telco, +0.07 on diabetes) came from that leak; a quick check on the fixed
+real test set showed every technique within about ±0.006 AUROC of no
+augmentation. The results in `pipeline_results/` and
+`pipeline_results_diabetes/` should not be used. New results will be added
+here once the runs above finish.
 
 ## Tests
 
 ```bash
-uv run pytest          # 212 tests
+uv run pytest          # 217 tests
 uv run ruff check      # lint
 uv run mypy            # types
 ```
@@ -152,8 +153,10 @@ uv run mypy            # types
 
 ## Status
 
-Tabular: five techniques implemented, tested, and benchmarked against two
-real-world datasets. Multiplier sweep (1.5×→5.0×) in progress.
+Tabular: five techniques implemented and tested. The comparison on Telco and
+Pima diabetes is being rerun on a fixed, all-real test set (earlier results
+leaked; see above). `run_multiplier_sweep.py` and `run_all_pipelines.py`
+still use the old, leaky protocol.
 
 Image: five techniques implemented and tested. The main evaluation is a
 3-seed comparison on CIFAR-10.
