@@ -38,7 +38,15 @@ DATASETS_DIR = HERE / "datasets"
 TECHNIQUES = ctt.TECHNIQUES  # original + 5 augmentation techniques
 MULTIPLIER = 1.5
 SEED = 42
-HTUNE_TRIALS = 20
+
+# Per-dataset settings: large datasets use fewer classifiers and trials
+# to keep runtime reasonable (adult has 45K+ rows)
+DATASET_CONFIG: dict[str, dict] = {
+    "telco": {"htune_trials": 20, "classifiers": ["lgbm", "rf", "lr", "dummy"]},
+    "diabetes": {"htune_trials": 20, "classifiers": ["lgbm", "rf", "lr", "dummy"]},
+    "adult": {"htune_trials": 10, "classifiers": ["lgbm", "lr", "dummy"]},
+    "heart": {"htune_trials": 20, "classifiers": ["lgbm", "rf", "lr", "dummy"]},
+}
 
 
 # ---------------------------------------------------------------------------
@@ -140,12 +148,14 @@ def main() -> None:
 
         # Run the fixed-protocol evaluation (resume-safe)
         print("\n[1/3] Running leakage-free evaluation ...")
+        cfg = DATASET_CONFIG.get(name, {"htune_trials": 20, "classifiers": None})
         ctt.run(
             dataset=name,
             techniques=TECHNIQUES,
             multipliers=[MULTIPLIER],
             seeds=[SEED],
-            htune_trials=HTUNE_TRIALS,
+            htune_trials=cfg["htune_trials"],
+            classifiers=cfg["classifiers"],
         )
 
         # Save the submission CSVs

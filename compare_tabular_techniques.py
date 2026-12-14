@@ -239,9 +239,15 @@ def _for_df_analyze(df: pd.DataFrame, id_col: str, groups: pd.Series) -> pd.Data
 
 
 def _run_df_analyze(
-    train_csv: Path, test_csv: Path, out: Path, seed: int, htune_trials: int
+    train_csv: Path,
+    test_csv: Path,
+    out: Path,
+    seed: int,
+    htune_trials: int,
+    classifiers: list[str] | None = None,
 ) -> pd.DataFrame:
     """Tune on *train_csv*, score on *test_csv*; return df-analyze's final table."""
+    clfs = classifiers or ["lgbm", "rf", "lr", "dummy"]
     cmd = [
         str(_df_analyze_python()),
         str(DF_ANALYZE_DIR / "df-analyze.py"),
@@ -252,7 +258,7 @@ def _run_df_analyze(
         f"--target={TARGET}",
         f"--grouper={GROUP_COL}",
         f"--seed={seed}",
-        "--classifiers", "lgbm", "rf", "lr", "dummy",
+        "--classifiers", *clfs,
         "--feat-select", "filter",
         "--embed-select", "none",
         "--htune-trials", str(htune_trials),
@@ -317,6 +323,7 @@ def run(
     multipliers: list[float],
     seeds: list[int],
     htune_trials: int = DEFAULT_HTUNE_TRIALS,
+    classifiers: list[str] | None = None,
     no_analyze: bool = False,
     force: bool = False,
 ) -> None:
@@ -371,7 +378,9 @@ def run(
         _for_df_analyze(test, ds.id_col, test[ds.id_col]).to_csv(test_csv, index=False)
 
         print(f"{tag}: df-analyze on {len(train)} rows (log: {out / 'df-analyze.log'})")
-        table = _run_df_analyze(train_csv, test_csv, out, seed, htune_trials)
+        table = _run_df_analyze(
+            train_csv, test_csv, out, seed, htune_trials, classifiers
+        )
         table.insert(0, "dataset", dataset)
         table.insert(1, "technique", technique)
         table.insert(2, "multiplier", mult)
