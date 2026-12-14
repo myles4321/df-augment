@@ -1,7 +1,7 @@
 dataset,technique,auroc,vs_baseline
-telco,original,0.8747,-0.0000
-telco,gaussian_noise,0.8861,+0.0114
-telco,random_oversample,0.9185,+0.0438
-telco,scaling_jitter,0.888,+0.0133
-telco,feature_masking,0.9089,+0.0342
-telco,smote,0.8775,+0.0028
+telco,original,0.8679,—
+telco,gaussian_noise,0.8721,+0.0042
+telco,random_oversample,0.8691,+0.0012
+telco,scaling_jitter,0.8703,+0.0025
+telco,feature_masking,0.8709,+0.0030
+telco,smote,0.8716,+0.0037

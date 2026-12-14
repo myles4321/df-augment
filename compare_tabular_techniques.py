@@ -101,6 +101,33 @@ def load_diabetes() -> pd.DataFrame:
     return df
 
 
+def load_adult() -> pd.DataFrame:
+    """Adult Income from OpenML — binary: income >50K (1) or <=50K (0)."""
+    from sklearn.datasets import fetch_openml
+
+    df = fetch_openml("adult", version=2, as_frame=True, parser="auto").frame.copy()
+    df[TARGET] = (df["class"].str.strip().isin([">50K", ">50K."])).astype(int)
+    df = df.drop(columns=["class"])
+    # education-num duplicates education string; fnlwgt is a census weight, not a feature
+    df = df.drop(columns=["education-num", "fnlwgt"], errors="ignore")
+    df = df.dropna().reset_index(drop=True)
+    df.insert(0, "subject_id", [f"A{i + 1:05d}" for i in range(len(df))])
+    return df
+
+
+def load_heart() -> pd.DataFrame:
+    """Heart Disease (Cleveland) from OpenML — binary: disease present (1) or absent (0)."""
+    from sklearn.datasets import fetch_openml
+
+    df = fetch_openml(
+        "heart-disease", version=1, as_frame=True, parser="auto"
+    ).frame.copy()
+    df[TARGET] = (df["target"] > 0).astype(int)
+    df = df.dropna().reset_index(drop=True)
+    df.insert(0, "subject_id", [f"H{i + 1:03d}" for i in range(len(df))])
+    return df
+
+
 @dataclass(frozen=True)
 class Dataset:
     load: Callable[[], pd.DataFrame]
@@ -113,6 +140,8 @@ DATASETS = {
     "diabetes": Dataset(
         load_diabetes, "subject_id", REPO_ROOT / "tabular_eval" / "diabetes"
     ),
+    "adult": Dataset(load_adult, "subject_id", REPO_ROOT / "tabular_eval" / "adult"),
+    "heart": Dataset(load_heart, "subject_id", REPO_ROOT / "tabular_eval" / "heart"),
 }
 
 
@@ -210,9 +239,15 @@ def _for_df_analyze(df: pd.DataFrame, id_col: str, groups: pd.Series) -> pd.Data
 
 
 def _run_df_analyze(
-    train_csv: Path, test_csv: Path, out: Path, seed: int, htune_trials: int
+    train_csv: Path,
+    test_csv: Path,
+    out: Path,
+    seed: int,
+    htune_trials: int,
+    classifiers: list[str] | None = None,
 ) -> pd.DataFrame:
     """Tune on *train_csv*, score on *test_csv*; return df-analyze's final table."""
+    clfs = classifiers or ["lgbm", "rf", "lr", "dummy"]
     cmd = [
         str(_df_analyze_python()),
         str(DF_ANALYZE_DIR / "df-analyze.py"),
@@ -223,7 +258,7 @@ def _run_df_analyze(
         f"--target={TARGET}",
         f"--grouper={GROUP_COL}",
         f"--seed={seed}",
-        "--classifiers", "lgbm", "rf", "lr", "dummy",
+        "--classifiers", *clfs,
         "--feat-select", "filter",
         "--embed-select", "none",
         "--htune-trials", str(htune_trials),
@@ -288,6 +323,7 @@ def run(
     multipliers: list[float],
     seeds: list[int],
     htune_trials: int = DEFAULT_HTUNE_TRIALS,
+    classifiers: list[str] | None = None,
     no_analyze: bool = False,
     force: bool = False,
 ) -> None:
@@ -342,7 +378,9 @@ def run(
         _for_df_analyze(test, ds.id_col, test[ds.id_col]).to_csv(test_csv, index=False)
 
         print(f"{tag}: df-analyze on {len(train)} rows (log: {out / 'df-analyze.log'})")
-        table = _run_df_analyze(train_csv, test_csv, out, seed, htune_trials)
+        table = _run_df_analyze(
+            train_csv, test_csv, out, seed, htune_trials, classifiers
+        )
         table.insert(0, "dataset", dataset)
         table.insert(1, "technique", technique)
         table.insert(2, "multiplier", mult)
