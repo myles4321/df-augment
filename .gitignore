@@ -18,6 +18,11 @@ pipeline_sweep_results/
 pipeline_results/*/
 pipeline_results_diabetes/*/
 
+# Tabular comparison: keep results.csv and summary.csv, not the split files
+# or the per-run df-analyze folders
+tabular_eval/*/*.parquet
+tabular_eval/*/*/
+
 # Raw test fixtures generated at runtime
 tests/grouped_tabular_df.csv
 tests/small_tabular_df.csv
