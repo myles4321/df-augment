@@ -89,7 +89,7 @@ DATASETS = {
         ),
     ),
     "cifar10": Dataset(
-        source=REPO_ROOT / "sample_data" / "cifar10" / "cifar10_test.parquet",
+        source=REPO_ROOT / "datasets" / "cifar10_test.parquet",
         work_dir=REPO_ROOT / "sample_data" / "image_eval_cifar10",
         target_col="label",
         class_names=(

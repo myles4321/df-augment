@@ -4,7 +4,7 @@ Usage
 -----
     uv run python download_cifar10.py
 
-Saves ``sample_data/cifar10/cifar10_test.parquet`` with an ``image`` column
+Saves ``datasets/cifar10_test.parquet`` with an ``image`` column
 (PNG bytes) and an int ``label`` column (0-9). The source is the Hugging Face
 copy of CIFAR-10 (Krizhevsky, 2009), ``uoft-cs/cifar10``.
 """
@@ -22,7 +22,7 @@ URL = (
     "https://huggingface.co/datasets/uoft-cs/cifar10/resolve/main/"
     "plain_text/test-00000-of-00001.parquet"
 )
-OUT = Path(__file__).parent / "sample_data" / "cifar10" / "cifar10_test.parquet"
+OUT = Path(__file__).parent / "datasets" / "cifar10_test.parquet"
 N_ROWS, N_CLASSES, SIZE = 10_000, 10, (32, 32)
 
 
