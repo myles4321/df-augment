@@ -1,7 +1,0 @@
-dataset,technique,auroc,vs_baseline
-adult,original,0.9203,-0.0000
-adult,gaussian_noise,0.9271,+0.0068
-adult,random_oversample,0.9351,+0.0148
-adult,scaling_jitter,0.9213,+0.0010
-adult,feature_masking,0.9288,+0.0085
-adult,smote,0.922,+0.0017
